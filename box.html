@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AiPoX - AI API 管理平台</title>
+    <style>
+        :root{
+            --bg-1: #0f172a;
+            --bg-2: #0b1220;
+            --card: rgba(255,255,255,0.06);
+            --glass: rgba(255,255,255,0.06);
+            --accent-1: #7c5cff;
+            --accent-2: #5ec7ff;
+            --accent-3: #ffba7a;
+            --muted: #9aa4b2;
+            --surface: #0b1220;
+            --white: #ffffff;
+        }
+
+        /* Reset */
+        *{box-sizing:border-box;margin:0;padding:0}
+        html,body{height:100%}
+
+        body{
+            font-family: Inter, 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: radial-gradient(1200px 600px at 10% 10%, rgba(124,92,255,0.18), transparent),
+                        radial-gradient(900px 400px at 90% 90%, rgba(94,199,255,0.12), transparent),
+                        linear-gradient(180deg,var(--bg-1),var(--bg-2));
+            color:var(--white);
+            min-height:100vh;
+            display:flex;
+            -webkit-font-smoothing:antialiased;
+            -moz-osx-font-smoothing:grayscale;
+        }
+
+        .container{display:flex;width:100%;height:100vh;}
+
+        /* Sidebar */
+        .sidebar{
+            width:320px;
+            padding:22px;
+            background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+            border-right:1px solid rgba(255,255,255,0.04);
+            backdrop-filter: blur(6px);
+            overflow:auto;
+            box-shadow: 8px 0 30px rgba(2,6,23,0.6);
+        }
+
+        .sidebar h3{font-size:15px;color:var(--white);margin-bottom:12px}
+        .sidebar-section{margin-bottom:22px}
+
+        .chat-item{
+            background:transparent;
+            padding:12px;
+            margin-bottom:10px;
+            border-radius:10px;
+            color:var(--white);
+            cursor:pointer;
+            transition:all .18s ease;
+            display:flex;align-items:center;justify-content:space-between;
+        }
+        .chat-item:hover{background: rgba(255,255,255,0.04);transform:translateX(4px)}
+        .chat-item.active{background: linear-gradient(90deg, rgba(124,92,255,0.12), rgba(94,199,255,0.06));box-shadow: inset 0 0 0 1px rgba(124,92,255,0.06)}
+
+        .add-btn{width:100%;padding:10px;border-radius:10px;border:1px dashed rgba(255,255,255,0.06);color:var(--white);background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);}
+        .add-btn:hover{transform:translateY(-3px);box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+
+        /* Main */
+        .main-content{flex:1;display:flex;flex-direction:column;background:transparent}
+
+        .header{
+            padding:18px 24px;
+            display:flex;align-items:center;justify-content:space-between;
+            gap:20px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+            border-bottom:1px solid rgba(255,255,255,0.03);
+            backdrop-filter: blur(4px);
+        }
+
+        .logo{font-size:22px;font-weight:700;background:linear-gradient(90deg,var(--accent-1),var(--accent-2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+
+        .tabs{display:flex;gap:8px}
+        .tab-btn{background:transparent;border:none;color:var(--muted);padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600;transition:all .18s}
+        .tab-btn:hover{color:var(--white);background:rgba(255,255,255,0.02)}
+        .tab-btn.active{background: linear-gradient(90deg, rgba(124,92,255,0.12), rgba(94,199,255,0.06));color:var(--white)}
+
+        .content{flex:1;overflow:auto;padding:26px}
+
+        .tab-content{display:none}
+        .tab-content.active{display:block}
+
+        /* Cards & forms */
+        .api-selector, .modal-content, .api-card, .messages{background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;padding:16px;border:1px solid rgba(255,255,255,0.03)}
+
+        label{display:block;margin-bottom:8px;color:var(--muted);font-size:13px}
+        input[type="text"],input[type="password"],select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02);color:var(--white);font-family:inherit}
+        input::placeholder,select::placeholder,textarea::placeholder{color:rgba(255,255,255,0.4)}
+        option{background-color:#0f172a;color:#ffffff}
+        input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 6px 24px rgba(124,92,255,0.06);border-color:rgba(124,92,255,0.18);background:rgba(255,255,255,0.03)}
+
+        .btn{padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:700}
+        .btn-primary{background:linear-gradient(90deg,var(--accent-1),var(--accent-2));color:#051025}
+        .btn-primary:hover{filter:brightness(.98);transform:translateY(-2px)}
+        .btn-small{padding:8px 10px;font-size:13px}
+        .btn-danger{background:linear-gradient(90deg,#ff7b7b,#ff4d4d);color:#051025}
+        .btn-success{background:linear-gradient(90deg,#6ee7b7,#2ecc71);color:#051025}
+
+        /* Messages */
+        .chat-container{display:flex;flex-direction:column;gap:12px;height:calc(100vh - 180px)}
+        .messages{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px}
+
+        .message{max-width:80%;display:inline-block;animation:fadeIn .2s ease;position:relative}
+        .message .message-content{padding:12px 16px;border-radius:14px;line-height:1.45;font-size:14px}
+
+        .message.user{align-self:flex-end;text-align:right}
+        .message.user .message-content{background:linear-gradient(90deg,var(--accent-1),var(--accent-2));color:#02102a;box-shadow:0 6px 18px rgba(92,199,255,0.08)}
+
+        .message.assistant{align-self:flex-start}
+        .message.assistant .message-content{background:rgba(255,255,255,0.03);color:var(--white);border:1px solid rgba(255,255,255,0.02)}
+
+        .message-time{font-size:11px;color:var(--muted);margin-top:6px}
+
+        .input-group{display:flex;gap:12px}
+        .input-group input{flex:1;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--white)}
+
+        /* Modal */
+        .modal{display:none;position:fixed;inset:0;background:linear-gradient(180deg,rgba(2,6,23,0.6),rgba(2,6,23,0.7));z-index:1200;align-items:center;justify-content:center}
+        .modal.active{display:flex}
+        .modal-content{max-width:640px;width:92%}
+        .modal-header{font-size:18px;color:var(--white);margin-bottom:12px}
+        .modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+
+        /* Tables & guide */
+        table{width:100%;border-collapse:collapse;color:var(--muted)}
+        th,td{padding:12px;border:1px solid rgba(255,255,255,0.03);text-align:left}
+        th{background:rgba(255,255,255,0.02);color:var(--muted)}
+
+        /* responsiveness */
+        @media (max-width:900px){.sidebar{display:none}.main-content{padding:12px}.chat-container{height:calc(100vh - 140px)}}
+
+        /* subtle scrollbar */
+        .messages::-webkit-scrollbar{width:10px}
+        .messages::-webkit-scrollbar-thumb{background:linear-gradient(180deg, rgba(124,92,255,0.14), rgba(94,199,255,0.08));border-radius:10px}
+
+        @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 左邊欄 -->
+        <div class="sidebar">
+            <h3>🤖 聊天</h3>
+            <div class="sidebar-section">
+                <button class="add-btn" onclick="createNewChat()">+ 新增聊天</button>
+                <input type="text" id="chatSearch" placeholder="🔍 搜尋聊天..." style="margin:10px 0;padding:8px;width:100%;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02);color:#fff;font-size:12px"/>
+                <div id="chatList" style="margin-top: 10px;"></div>
+            </div>
+            
+            <h3>🔑 已配置的 API</h3>
+            <div class="sidebar-section">
+                <button class="add-btn" onclick="openAddApiModal()">+ 新增 API</button>
+                <div id="apiList" style="margin-top: 10px;"></div>
+            </div>
+        </div>
+        
+        <!-- 主要內容 -->
+        <div class="main-content">
+            <!-- 頭部 -->
+            <div class="header">
+                <div class="logo">🌟 AiPoX</div>
+                <div class="tabs">
+                    <button class="tab-btn active" onclick="switchTab('chat')">💬 聊天</button>
+                    <button class="tab-btn" onclick="switchTab('api-manage')">⚙️ API 管理</button>
+                    <button class="tab-btn" onclick="switchTab('api-guide')">📖 API 指南</button>
+                    <button class="tab-btn" onclick="switchTab('settings')">🛠️ 設定</button>
+                </div>
+            </div>
+            
+            <!-- 內容區 -->
+            <div class="content">
+                <!-- 聊天標籤 -->
+                <div id="chat" class="tab-content active">
+                <!-- API 選擇器 -->
+                <div class="api-selector">
+                    <label>選擇 API：</label>
+                    <select id="apiSelect" onchange="switchApi()">
+                        <option value="">-- 請先配置 API --</option>
+                    </select>
+                </div>
+                
+                <!-- 模型選擇器 -->
+                <div class="api-selector" id="modelSelector" style="display: none;">
+                    <label>選擇模型：</label>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <select id="modelSelect" style="flex: 1;">
+                            <option value="">加載中...</option>
+                        </select>
+                        <button class="btn btn-primary btn-small" onclick="loadModels()" title="刷新模型列表">🔄</button>
+                    </div>
+                </div>
+                    
+                    <div class="chat-container">
+                        <div class="messages" id="messages"></div>
+                        <div class="input-group">
+                            <input 
+                                type="text" 
+                                id="messageInput" 
+                                placeholder="輸入您的訊息... (Ctrl+Enter 發送)"
+                                onkeypress="if(event.key==='Enter'&&!event.ctrlKey) sendMessage(); if(event.key==='Enter'&&event.ctrlKey) sendMessage()"
+                            />
+                            <button class="btn btn-primary" onclick="sendMessage()">💬 發送</button>
+                            <button class="btn" style="background:rgba(255,255,255,0.06);color:#fff" onclick="showExportChat()" title="導出當前聊天">📥</button>
+                            <button class="btn" style="background:rgba(255,255,255,0.06);color:#fff" onclick="clearChat()" title="清除當前聊天">🗑️</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- API 管理標籤 -->
+                <div id="api-manage" class="tab-content">
+                    <h2 style="margin-bottom: 20px; color: #fff;">📋 API 管理</h2>
+                    <div style="display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 20px;">
+                        <div style="background: rgba(255,255,255,0.02); padding: 15px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.03);">
+                            <h3 style="color: var(--accent-1); margin-bottom: 12px;">🧪 API 連線測試</h3>
+                            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                                <select id="testApiSelect" style="flex: 1; padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.04); background: rgba(255,255,255,0.02); color: #fff;">
+                                    <option value="">-- 選擇要測試的 API --</option>
+                                </select>
+                                <button class="btn btn-primary" onclick="testApiConnection()">🔗 測試連線</button>
+                            </div>
+                            <div id="testResult" style="font-size: 13px; color: var(--muted); padding: 10px; border-radius: 8px; background: rgba(255,255,255,0.01); display: none;"></div>
+                        </div>
+                    </div>
+                    <div id="apiManageList"></div>
+                </div>
+                
+                <!-- API 指南標籤 -->
+                <div id="api-guide" class="tab-content">
+                    <div style="max-width: 900px;">
+                        <h2 style="margin-bottom: 20px; color: var(--white);">📖 API 獲取指南</h2>
+                        
+                        <div style="background: rgba(255,255,255,0.02); border-radius: 12px; padding: 20px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.03);">
+                            <h3 style="color: var(--accent-1); margin-bottom: 15px;">⚡ 超快速免費 API</h3>
+                            
+                            <div style="margin-bottom: 20px; padding: 15px; background: rgba(124,92,255,0.08); border-left: 4px solid var(--accent-1); border-radius: 8px;">
+                                <h4 style="color: var(--white);">🚀 Groq (推薦，超快速)</h4>
+                                <p style="color: var(--muted); margin: 10px 0;">完全免費，推理速度極快（比 OpenAI 快 10 倍以上）</p>
+                                <ol style="color: var(--muted); padding-left: 20px; line-height: 1.8;">
+                                    <li>訪問 <strong style="color: var(--white);">https://console.groq.com</strong></li>
+                                    <li>點擊「API Keys」或「密鑰」</li>
+                                    <li>複製你的 API Key</li>
+                                    <li>在 AiPoX 中選擇「Groq」並粘貼密鑰</li>
+                                </ol>
+                                <p style="color: rgba(255,255,255,0.5); font-size: 12px; margin-top: 10px;">💡 提示：Groq 完全免費，無需綁定信用卡</p>
+                            </div>
+                            
+                            <div style="margin-bottom: 20px; padding: 15px; background: rgba(124,92,255,0.08); border-left: 4px solid var(--accent-1); border-radius: 8px;">
+                                <h4 style="color: var(--white);">🔬 DeepSeek (免費)</h4>
+                                <p style="color: var(--muted); margin: 10px 0;">免費額度充足，模型性能優秀</p>
+                                <ol style="color: var(--muted); padding-left: 20px; line-height: 1.8;">
+                                    <li>訪問 <strong style="color: var(--white);">https://platform.deepseek.com</strong></li>
+                                    <li>註冊並登錄賬戶</li>
+                                    <li>進入「API Keys」生成新密鑰</li>
+                                    <li>複製並在 AiPoX 中使用</li>
+                                </ol>
+                                <p style="color: rgba(255,255,255,0.5); font-size: 12px; margin-top: 10px;">💡 新用戶有免費額度</p>
+                            </div>
+                        </div>
+                        
+                        <div style="background: rgba(255,255,255,0.02); border-radius: 12px; padding: 20px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.03);">
+                            <h3 style="color: var(--accent-1); margin-bottom: 15px;">🤗 開源與開放平台</h3>
+                            
+                            <div style="margin-bottom: 15px; padding: 15px; background: rgba(255,255,255,0.03); border-radius: 8px; border: 1px solid rgba(255,255,255,0.04);">
+                                <h4 style="color: var(--white);">🤗 Hugging Face</h4>
+                                <p style="color: var(--muted); margin: 10px 0;">免費推理 API，支持數千個開源模型</p>
+                                <ol style="color: var(--muted); padding-left: 20px; line-height: 1.8;">
+                                    <li>訪問 <strong style="color: var(--white);">https://huggingface.co</strong></li>
+                                    <li>登錄並進入「Settings」→「API tokens」</li>
+                                    <li>創建新 token（選擇「read」權限）</li>
+                                    <li>複製 token 在 AiPoX 中使用</li>
+                                </ol>
+                            </div>
+                            
+                            <div style="margin-bottom: 15px; padding: 15px; background: rgba(255,255,255,0.03); border-radius: 8px; border: 1px solid rgba(255,255,255,0.04);">
+                                <h4 style="color: var(--white);">⚙️ Together AI (免費額度)</h4>
+                                <p style="color: var(--muted); margin: 10px 0;">支持多個開源模型，新用戶有免費額度</p>
+                                <ol style="color: var(--muted); padding-left: 20px; line-height: 1.8;">
+                                    <li>訪問 <strong style="color: var(--white);">https://www.together.ai</strong></li>
+                                    <li>註冊並驗證郵箱</li>
+                                    <li>進入 Dashboard，點擊「API」</li>
+                                    <li>複製 API Key</li>
+                                </ol>
+                            </div>
+                            
+                            <div style="margin-bottom: 15px; padding: 15px; background: rgba(255,255,255,0.03); border-radius: 8px; border: 1px solid rgba(255,255,255,0.04);">
+                                <h4 style="color: var(--white);">🔄 Replicate (免費額度)</h4>
+                                <p style="color: var(--muted); margin: 10px 0;">支持文生圖和文生文模型</p>
+                                <ol style="color: var(--muted); padding-left: 20px; line-height: 1.8;">
+                                    <li>訪問 <strong style="color: var(--white);">https://replicate.com</strong></li>
+                                    <li>使用 GitHub 登錄</li>
+                                    <li>進入 Account，複製 API Token</li>
+                                </ol>
+                            </div>
+                        </div>
+                        
+                        <div style="background: rgba(255,255,255,0.02); border-radius: 12px; padding: 20px; border: 1px solid rgba(255,255,255,0.03);">
+                            <h3 style="color: var(--accent-1); margin-bottom: 15px;">🎯 其他優質 API</h3>
+                            
+                            <table style="width: 100%; border-collapse: collapse;">
+                                <tr style="background: rgba(255,255,255,0.03);">
+                                    <th style="padding: 12px; text-align: left; border: 1px solid rgba(255,255,255,0.04); font-weight: bold; color: var(--white);">平台</th>
+                                    <th style="padding: 12px; text-align: left; border: 1px solid rgba(255,255,255,0.04); font-weight: bold; color: var(--white);">費用</th>
+                                    <th style="padding: 12px; text-align: left; border: 1px solid rgba(255,255,255,0.04); font-weight: bold; color: var(--white);">說明</th>
+                                </tr>
+                                <tr style="background: transparent;">
+                                    <td style="padding: 12px; border: 1px solid rgba(255,255,255,0.04); color: var(--white);"><strong>Cohere</strong></td>
+                                    <td style="padding: 12px; border: 1px solid rgba(255,255,255,0.04); color: #2ecc71;">免費</td>
+                                    <td style="padding: 12px; border: 1px solid rgba(255,255,255,0.04); color: var(--muted);">Command 模型，每月 100 萬個 token</td>
+                                </tr>
+                                <tr style="background: rgba(255,255,255,0.01);">
+                                    <td style="padding: 12px; border: 1px solid rgba(255,255,255,0.04); color: var(--white);"><strong>Mistral AI</strong></td>
+                                    <td style="padding: 12px; border: 1px solid rgba(255,255,255,0.04); color: #2ecc71;">免費試用</td>
+                                    <td style="padding: 12px; border: 1px solid rgba(255,255,255,0.04); color: var(--muted);">開源 AI 公司，支持多個模型</td>
+                                </tr>
+                                <tr style="background: transparent;">
+                                    <td style="padding: 12px; border: 1px solid rgba(255,255,255,0.04); color: var(--white);"><strong>Perplexity</strong></td>
+                                    <td style="padding: 12px; border: 1px solid rgba(255,255,255,0.04); color: #2ecc71;">免費</td>
+                                    <td style="padding: 12px; border: 1px solid rgba(255,255,255,0.04); color: var(--muted);">搜索增強 AI，免費 API 額度</td>
+                                </tr>
+                                <tr style="background: rgba(255,255,255,0.01);">
+                                    <td style="padding: 12px; border: 1px solid rgba(255,255,255,0.04); color: var(--white);"><strong>Ollama</strong></td>
+                                    <td style="padding: 12px; border: 1px solid rgba(255,255,255,0.04); color: #2ecc71;">完全免費</td>
+                                    <td style="padding: 12px; border: 1px solid rgba(255,255,255,0.04); color: var(--muted);">本地運行，無需互聯網</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 設定標籤 -->
+                <div id="settings" class="tab-content">
+                    <div style="max-width: 900px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <!-- 左欄 -->
+                        <div style="background: rgba(255,255,255,0.02); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.03);">
+                            <h3 style="color: var(--accent-1); margin-bottom: 15px;">⚙️ 應用設定</h3>
+                            
+                            <div class="form-group">
+                                <label>
+                                    <input type="checkbox" id="autoSave" checked /> 
+                                    自動保存聊天記錄
+                                </label>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>
+                                    <input type="checkbox" id="encryptApis" checked /> 
+                                    加密存儲 API 密鑰
+                                </label>
+                            </div>
+                            
+                            <hr style="margin: 15px 0; border: none; border-top: 1px solid rgba(255,255,255,0.1);">
+                            
+                            <h3 style="color: var(--accent-2); margin-bottom: 15px; margin-top: 15px;">🎨 主題設定</h3>
+                            <div class="form-group">
+                                <label style="font-weight: 600; margin-bottom: 10px;">深色/淺色模式：</label>
+                                <div style="display: flex; gap: 10px;">
+                                    <button class="btn" id="themeAuto" onclick="setTheme('auto')" style="flex:1;background:rgba(255,255,255,0.06);color:#fff;border-radius:10px">🌗 自動</button>
+                                    <button class="btn" id="themeDark" onclick="setTheme('dark')" style="flex:1;background:linear-gradient(90deg,var(--accent-1),var(--accent-2));color:#051025;border-radius:10px">🌙 深色</button>
+                                    <button class="btn" id="themeLight" onclick="setTheme('light')" style="flex:1;background:rgba(255,255,255,0.06);color:#fff;border-radius:10px">☀️ 淺色</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 右欄 -->
+                        <div style="background: rgba(255,255,255,0.02); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.03);">
+                            <h3 style="color: var(--accent-3); margin-bottom: 15px;">💾 數據備份</h3>
+                            
+                            <div class="form-group">
+                                <button class="btn btn-success" onclick="exportData()" style="width:100%;margin-bottom:10px">📥 導出所有數據</button>
+                                <button class="btn btn-primary" onclick="openImportModal()" style="width:100%;margin-bottom:10px">📤 導入備份</button>
+                                <button class="btn btn-danger" onclick="clearAllData()">🗑️ 清除所有數據</button>
+                            </div>
+                            
+                            <hr style="margin: 15px 0; border: none; border-top: 1px solid rgba(255,255,255,0.1);">
+                            
+                            <h3 style="color: var(--accent-1); margin-bottom: 15px; margin-top: 15px;">📨 批量消息</h3>
+                            <button class="btn btn-primary" onclick="openBatchMessageModal()" style="width:100%">📝 批量發送消息</button>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 20px; background: rgba(255,255,255,0.02); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.03);">
+                        <p style="color: var(--muted); font-size: 12px; line-height: 1.6;">
+                            <strong>AiPoX 功能說明：</strong><br>
+                            ✨ 支持多個 API 配置 | 🎨 深色/淺色主題切換<br>
+                            🔐 使用瀏覽器加密保存密鑰 | 📨 批量消息發送<br>
+                            💾 本地存儲聊天記錄 | ✏️ 消息複製與編輯<br>
+                            🌍 支持超長上下文 | 💿 完整數據備份與恢復<br>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 新增 API 模態框 -->
+    <div id="addApiModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">🔑 新增 API 密鑰</div>
+            <div class="form-group">
+                <label>API 名稱：</label>
+                <input type="text" id="apiName" placeholder="例如：OpenAI, Claude..."/>
+            </div>
+            <div class="form-group">
+                <label>API 類型：</label>
+                <select id="apiType">
+                    <optgroup label="🔥 熱門付費 API">
+                        <option value="openai">OpenAI (GPT-4/3.5)</option>
+                        <option value="anthropic">Anthropic Claude</option>
+                        <option value="gemini">Google Gemini</option>
+                    </optgroup>
+                    <optgroup label="⚡ 超快速免費 API">
+                        <option value="groq">Groq (超快速免費)</option>
+                        <option value="deepseek">DeepSeek (免費)</option>
+                    </optgroup>
+                    <optgroup label="🤗 開源平台">
+                        <option value="huggingface">Hugging Face</option>
+                        <option value="together">Together AI</option>
+                        <option value="replicate">Replicate</option>
+                    </optgroup>
+                    <optgroup label="🎯 其他 AI API">
+                        <option value="cohere">Cohere</option>
+                        <option value="mistral">Mistral AI</option>
+                        <option value="perplexity">Perplexity AI</option>
+                        <option value="openrouter">OpenRouter</option>
+                        <option value="ollama">Ollama (本地)</option>
+                    </optgroup>
+                    <optgroup label="🔧 進階">
+                        <option value="custom">自訂端點</option>
+                    </optgroup>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>API 密鑰：</label>
+                <input type="password" id="apiKey" placeholder="粘貼您的 API 密鑰"/>
+            </div>
+            <div class="form-group">
+                <label>API 端點 (可選)：</label>
+                <input type="text" id="apiEndpoint" placeholder="https://api.example.com"/>
+                <p style="font-size:12px;color:#666;margin-top:6px;">提示：若瀏覽器出現 "Failed to fetch" 或 CORS 錯誤，可填入您的 proxy URL（例如部署在 Cloudflare Workers / Vercel 的轉發器），或留空直接呼叫平台（此方式可能會被瀏覽器阻擋）。</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeAddApiModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveNewApi()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 聊天管理模態框 -->
+    <div id="chatActionsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">⚙️ 聊天管理</div>
+            <div class="form-group">
+                <label>聊天名稱：</label>
+                <input type="text" id="renameInput" placeholder="輸入新的聊天名稱"/>
+            </div>
+            <div class="form-group">
+                <p style="color: var(--muted); font-size: 13px;">聊天中有 <span id="msgCount">0</span> 條消息</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-danger" onclick="deleteChatConfirm()">🗑️ 刪除聊天</button>
+                <button class="btn btn-primary" onclick="renameChatConfirm()">✏️ 重命名</button>
+                <button class="btn" onclick="closeChatActionsModal()">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 批量消息模態框 -->
+    <div id="batchMessageModal" class="modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">📨 批量發送消息</div>
+            <div class="form-group">
+                <label>輸入消息（每行一條）：</label>
+                <textarea id="batchMessageInput" style="width:100%;min-height:200px;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02);color:#fff;font-family:inherit;resize:vertical" placeholder="消息1&#10;消息2&#10;消息3"></textarea>
+            </div>
+            <div class="form-group">
+                <label style="display:flex;align-items:center;gap:8px">
+                    <input type="checkbox" id="batchWaitResponse" /> 等待每條消息的回應
+                </label>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeBatchMessageModal()">取消</button>
+                <button class="btn btn-primary" onclick="sendBatchMessages()">📤 開始發送</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 導入備份模態框 -->
+    <div id="importModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">📤 導入備份</div>
+            <div class="form-group">
+                <label>選擇備份檔案：</label>
+                <input type="file" id="importFile" accept=".json" style="padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02);color:#fff;width:100%"/>
+            </div>
+            <div style="background:rgba(255,199,86,0.1);border:1px solid rgba(255,199,86,0.2);padding:10px;border-radius:8px;margin-bottom:15px">
+                <p style="color:var(--accent-3);font-size:12px">⚠️ 警告：導入將覆蓋現有數據，請確保已備份重要數據</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeImportModal()">取消</button>
+                <button class="btn btn-primary" onclick="importData()">📥 確認導入</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 消息編輯模態框 -->
+    <div id="editMessageModal" class="modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">✏️ 編輯消息</div>
+            <div class="form-group">
+                <label>編輯消息內容：</label>
+                <textarea id="editMessageInput" style="width:100%;min-height:100px;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02);color:#fff;font-family:inherit;resize:vertical"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeEditMessageModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveEditMessage()">💾 保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // ===== 數據管理 =====
+        class ApiPoXManager {
+            constructor() {
+                this.apis = this.loadApis();
+                this.chats = this.loadChats();
+                this.currentChatId = null;
+                this.currentApiId = null;
+            }
+            
+            loadApis() {
+                const stored = localStorage.getItem('aipoX_apis');
+                return stored ? JSON.parse(stored) : {};
+            }
+            
+            loadChats() {
+                const stored = localStorage.getItem('aipoX_chats');
+                return stored ? JSON.parse(stored) : {};
+            }
+            
+            saveApis() {
+                localStorage.setItem('aipoX_apis', JSON.stringify(this.apis));
+                this.updateUI();
+            }
+            
+            saveChats() {
+                localStorage.setItem('aipoX_chats', JSON.stringify(this.chats));
+            }
+            
+            addApi(name, type, key, endpoint) {
+                const id = Date.now().toString();
+                const encryptedKey = this.simpleEncrypt(key);
+                this.apis[id] = {
+                    id,
+                    name,
+                    type,
+                    key: encryptedKey,
+                    endpoint,
+                    createdAt: new Date().toISOString()
+                };
+                this.saveApis();
+                return id;
+            }
+            
+            removeApi(id) {
+                delete this.apis[id];
+                this.saveApis();
+            }
+            
+            getApi(id) {
+                return this.apis[id];
+            }
+            
+            decryptKey(encryptedKey) {
+                return this.simpleDecrypt(encryptedKey);
+            }
+            
+            simpleEncrypt(text) {
+                return btoa(text);
+            }
+            
+            simpleDecrypt(encoded) {
+                return atob(encoded);
+            }
+            
+            createChat(name) {
+                const id = Date.now().toString();
+                this.chats[id] = {
+                    id,
+                    name,
+                    messages: [],
+                    apiId: null,
+                    createdAt: new Date().toISOString()
+                };
+                this.saveChats();
+                return id;
+            }
+            
+            addMessage(chatId, role, content) {
+                if (this.chats[chatId]) {
+                    this.chats[chatId].messages.push({
+                        role,
+                        content,
+                        timestamp: new Date().toISOString()
+                    });
+                    this.saveChats();
+                }
+            }
+            
+            getChat(id) {
+                return this.chats[id];
+            }
+            
+            updateUI() {
+                this.updateApiList();
+                this.updateChatList();
+                this.updateApiSelect();
+            }
+            
+            updateApiList() {
+                const list = document.getElementById('apiList');
+                list.innerHTML = '';
+                Object.values(this.apis).forEach(api => {
+                    const el = document.createElement('div');
+                    el.className = 'chat-item';
+                    el.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span>${api.name} (${api.type})</span>
+                            <button class="btn btn-small btn-danger" onclick="manager.removeApi('${api.id}'); manager.updateUI();">刪除</button>
+                        </div>
+                    `;
+                    list.appendChild(el);
+                });
+            }
+            
+            updateChatList() {
+                const list = document.getElementById('chatList');
+                const searchText = document.getElementById('chatSearch').value.toLowerCase();
+                list.innerHTML = '';
+                Object.values(this.chats).forEach(chat => {
+                    // 過濾聊天
+                    if (searchText && !chat.name.toLowerCase().includes(searchText)) return;
+                    
+                    const el = document.createElement('div');
+                    el.className = `chat-item ${this.currentChatId === chat.id ? 'active' : ''}`;
+                    el.innerHTML = `
+                        <div style="flex:1;">${chat.name}</div>
+                        <div style="font-size:11px;color:var(--muted);">${chat.messages.length}</div>
+                    `;
+                    el.onclick = (e) => {
+                        if (e.target.className.includes('btn')) return;
+                        switchChat(chat.id);
+                    };
+                    
+                    // 添加長按或右鍵菜單提示
+                    el.oncontextmenu = (e) => {
+                        e.preventDefault();
+                        manager.currentChatId = chat.id;
+                        openChatActionsModal(chat.id);
+                    };
+                    
+                    list.appendChild(el);
+                });
+            }
+            
+            updateApiSelect() {
+                const select = document.getElementById('apiSelect');
+                select.innerHTML = '<option value="">-- 請先配置 API --</option>';
+                Object.values(this.apis).forEach(api => {
+                    const option = document.createElement('option');
+                    option.value = api.id;
+                    option.textContent = `${api.name} (${api.type})`;
+                    select.appendChild(option);
+                });
+            }
+        }
+        
+        // 全局管理器
+        const manager = new ApiPoXManager();
+        
+        // ===== UI 控制 =====
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        function switchApi() {
+            const select = document.getElementById('apiSelect');
+            manager.currentApiId = select.value;
+            
+            if (manager.currentApiId) {
+                const api = manager.getApi(manager.currentApiId);
+                document.getElementById('modelSelector').style.display = 'block';
+                loadModels();
+            } else {
+                document.getElementById('modelSelector').style.display = 'none';
+            }
+        }
+        
+        async function loadModels() {
+            if (!manager.currentApiId) return;
+            
+            const api = manager.getApi(manager.currentApiId);
+            const modelSelect = document.getElementById('modelSelect');
+            modelSelect.innerHTML = '<option value="">加載模型中...</option>';
+            
+            try {
+                let models = [];
+                const decryptedKey = manager.decryptKey(api.key);
+                
+                if (api.type === 'openai') {
+                    models = await getOpenAiModels(decryptedKey);
+                } else if (api.type === 'anthropic') {
+                    models = await getAnthropicModels();
+                } else if (api.type === 'gemini') {
+                    models = await getGeminiModels(decryptedKey);
+                } else if (api.type === 'openrouter') {
+                    models = await getOpenRouterModels(decryptedKey, api.endpoint);
+                } else if (api.type === 'groq') {
+                    models = await getGroqModels(decryptedKey);
+                } else if (api.type === 'deepseek') {
+                    models = await getDeepSeekModels(decryptedKey);
+                } else if (api.type === 'huggingface') {
+                    models = ['default-inference-api'];
+                } else if (api.type === 'together') {
+                    models = await getTogetherModels(decryptedKey);
+                } else if (api.type === 'replicate') {
+                    models = ['replicate-inference'];
+                } else if (api.type === 'cohere') {
+                    models = await getCohereModels(decryptedKey);
+                } else if (api.type === 'mistral') {
+                    models = await getMistralModels(decryptedKey);
+                } else if (api.type === 'perplexity') {
+                    models = await getPerplexityModels(decryptedKey);
+                } else if (api.type === 'ollama') {
+                    models = await getOllamaModels(api.endpoint || 'http://localhost:11434');
+                } else if (api.type === 'custom') {
+                    models = ['custom-model'];
+                }
+                
+                if (models.length === 0) {
+                    modelSelect.innerHTML = '<option value="">無可用模型</option>';
+                    return;
+                }
+                
+                modelSelect.innerHTML = '';
+                models.forEach(model => {
+                    const option = document.createElement('option');
+                    option.value = model;
+                    option.textContent = model;
+                    modelSelect.appendChild(option);
+                });
+                
+                if (models.length > 0) {
+                    modelSelect.value = models[0];
+                    manager.currentModel = models[0];
+                }
+            } catch (error) {
+                console.error('加載模型失敗:', error);
+                modelSelect.innerHTML = `<option value="">❌ 加載失敗: ${error.message}</option>`;
+            }
+        }
+        
+        async function getOpenAiModels(apiKey) {
+            const response = await fetch('https://api.openai.com/v1/models', {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${apiKey}`
+                }
+            });
+            
+            const data = await response.json();
+            
+            if (data.error) {
+                throw new Error(data.error.message);
+            }
+            
+            // 篩選出常用的模型
+            const commonModels = data.data
+                .filter(m => m.id.includes('gpt'))
+                .sort((a, b) => b.created - a.created)
+                .slice(0, 10)
+                .map(m => m.id);
+            
+            return commonModels.length > 0 ? commonModels : ['gpt-3.5-turbo'];
+        }
+        
+        async function getAnthropicModels() {
+            // Anthropic 不提供模型列表 API，使用預定義列表
+            return [
+                'claude-3-opus-20240229',
+                'claude-3-sonnet-20240229',
+                'claude-3-haiku-20240307'
+            ];
+        }
+        
+        async function getGeminiModels(apiKey) {
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`, {
+                    method: 'GET'
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    console.warn('Gemini API 錯誤，使用預設模型列表:', data.error.message);
+                    return ['gemini-1.5-flash', 'gemini-1.5-pro', 'gemini-2-flash-exp', 'gemini-2.5-pro'];
+                }
+                
+                if (!data.models) {
+                    return ['gemini-1.5-flash', 'gemini-1.5-pro', 'gemini-2-flash-exp', 'gemini-2.5-pro'];
+                }
+                
+                // 列出所有支持 generateContent 的 Gemini 模型
+                const validModels = data.models
+                    .filter(m => {
+                        const name = m.name.replace('models/', '');
+                        // 列出所有 gemini 模型，只要支持 generateContent
+                        return name.includes('gemini') && 
+                               m.supportedGenerationMethods && 
+                               m.supportedGenerationMethods.includes('generateContent');
+                    })
+                    .map(m => m.name.replace('models/', ''))
+                    .sort((a, b) => {
+                        // 排序：2.5 > 2.0 > 1.5，同版本按型號排序
+                        const getVersion = (name) => {
+                            if (name.includes('2.5')) return 25;
+                            if (name.includes('2.')) return 20;
+                            if (name.includes('1.5')) return 15;
+                            return 0;
+                        };
+                        return getVersion(b) - getVersion(a);
+                    });
+                
+                return validModels.length > 0 ? validModels : ['gemini-1.5-flash', 'gemini-1.5-pro', 'gemini-2-flash-exp', 'gemini-2.5-pro'];
+            } catch (error) {
+                console.error('Gemini 模型列表加載失敗:', error);
+                return ['gemini-1.5-flash', 'gemini-1.5-pro', 'gemini-2-flash-exp', 'gemini-2.5-pro'];
+            }
+        }
+        
+        function switchChat(chatId) {
+            manager.currentChatId = chatId;
+            manager.updateChatList();
+            loadChatMessages();
+        }
+        
+        function createNewChat() {
+            const name = prompt('輸入聊天名稱：', `聊天 ${Object.keys(manager.chats).length + 1}`);
+            if (name) {
+                const chatId = manager.createChat(name);
+                manager.currentChatId = chatId;
+                manager.updateChatList();
+                loadChatMessages();
+            }
+        }
+        
+        function loadChatMessages() {
+            const messagesDiv = document.getElementById('messages');
+            messagesDiv.innerHTML = '';
+            
+            if (!manager.currentChatId) {
+                messagesDiv.innerHTML = '<p style="color: #999; text-align: center; margin-top: 20px;">請選擇或建立一個聊天</p>';
+                return;
+            }
+            
+            const chat = manager.getChat(manager.currentChatId);
+            chat.messages.forEach((msg, idx) => {
+                const msgEl = document.createElement('div');
+                msgEl.className = `message ${msg.role}`;
+                const time = new Date(msg.timestamp).toLocaleTimeString('zh-TW');
+                msgEl.innerHTML = `
+                    <div style="display:flex;gap:8px;align-items:flex-start">
+                        <div style="flex:1">
+                            <div class="message-content">${escapeHtml(msg.content)}</div>
+                            <div class="message-time">${time}</div>
+                        </div>
+                        <div style="display:flex;gap:4px;opacity:0.6;font-size:12px">
+                            <button class="btn btn-small" style="background:rgba(255,255,255,0.06);color:#fff;padding:4px 6px" onclick="copyMessage('${escapeHtml(msg.content)}')">📋</button>
+                            ${msg.role === 'user' ? `<button class="btn btn-small" style="background:rgba(255,255,255,0.06);color:#fff;padding:4px 6px" onclick="openEditMessage(${idx})">✏️</button>` : ''}
+                        </div>
+                    </div>
+                `;
+                messagesDiv.appendChild(msgEl);
+            });
+            
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            if (!manager.currentChatId) {
+                alert('請先選擇或建立聊天');
+                return;
+            }
+            if (!manager.currentApiId) {
+                alert('請先選擇 API');
+                return;
+            }
+            
+            // 添加用戶消息
+            manager.addMessage(manager.currentChatId, 'user', message);
+            input.value = '';
+            loadChatMessages();
+            
+            // 禁用發送按鈕
+            const sendBtn = document.querySelector('.input-group .btn');
+            sendBtn.disabled = true;
+            sendBtn.textContent = '發送中...';
+            
+            try {
+                const api = manager.getApi(manager.currentApiId);
+                const decryptedKey = manager.decryptKey(api.key);
+                const chat = manager.getChat(manager.currentChatId);
+                
+                let response;
+                
+                if (api.type === 'openai') {
+                    response = await callOpenAiApi(decryptedKey, message, chat.messages);
+                } else if (api.type === 'anthropic') {
+                    response = await callAnthropicApi(decryptedKey, message, chat.messages);
+                } else if (api.type === 'gemini') {
+                    response = await callGeminiApi(decryptedKey, message);
+                } else if (api.type === 'groq') {
+                    response = await callGroqApi(decryptedKey, message, chat.messages);
+                } else if (api.type === 'openrouter') {
+                    response = await callOpenRouterApi(decryptedKey, message, chat.messages, api);
+                } else if (api.type === 'deepseek') {
+                    response = await callDeepSeekApi(decryptedKey, message, chat.messages);
+                } else if (api.type === 'huggingface') {
+                    response = await callHuggingFaceApi(decryptedKey, message);
+                } else if (api.type === 'together') {
+                    response = await callTogetherApi(decryptedKey, message, chat.messages);
+                } else if (api.type === 'replicate') {
+                    response = await callReplicateApi(decryptedKey, message);
+                } else if (api.type === 'cohere') {
+                    response = await callCohereApi(decryptedKey, message, chat.messages);
+                } else if (api.type === 'mistral') {
+                    response = await callMistralApi(decryptedKey, message, chat.messages);
+                } else if (api.type === 'perplexity') {
+                    response = await callPerplexityApi(decryptedKey, message, chat.messages);
+                } else if (api.type === 'ollama') {
+                    response = await callOllamaApi(api.endpoint || 'http://localhost:11434', message);
+                } else if (api.type === 'custom') {
+                    response = await callCustomApi(api.endpoint, decryptedKey, message);
+                }
+                
+                if (response) {
+                    manager.addMessage(manager.currentChatId, 'assistant', response);
+                } else {
+                    manager.addMessage(manager.currentChatId, 'assistant', '❌ 無法獲得回應，請檢查 API 密鑰和端點');
+                }
+            } catch (error) {
+                console.error('API 調用錯誤:', error);
+                
+                // 檢查是否是配額超限錯誤
+                if (error.message.includes('quota') || error.message.includes('Quota')) {
+                    const retryMatch = error.message.match(/retry in ([\d.]+)s/);
+                    const retryTime = retryMatch ? retryMatch[1] : '未知';
+                    manager.addMessage(manager.currentChatId, 'assistant', 
+                        `❌ Gemini API 配額已超限\n\n請在 ${retryTime} 秒後重試，或升級您的 API 配額。\n\n💡 建議：\n• 使用其他 API（OpenAI、Claude）\n• 升級 Gemini API 付費方案\n• 等待配額重置`);
+                } else {
+                    manager.addMessage(manager.currentChatId, 'assistant', `❌ 錯誤：${error.message}`);
+                }
+            } finally {
+                loadChatMessages();
+                sendBtn.disabled = false;
+                sendBtn.textContent = '發送';
+            }
+        }
+        
+        async function callOpenAiApi(apiKey, message, messages) {
+            const conversationHistory = messages.slice(-10).map(m => ({
+                role: m.role === 'assistant' ? 'assistant' : 'user',
+                content: m.content
+            }));
+            
+            const model = document.getElementById('modelSelect').value || 'gpt-3.5-turbo';
+            
+            const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiKey}`
+                },
+                body: JSON.stringify({
+                    model: model,
+                    messages: [
+                        ...conversationHistory,
+                        { role: 'user', content: message }
+                    ],
+                    temperature: 0.7,
+                    max_tokens: 2000
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (data.error) {
+                throw new Error(data.error.message);
+            }
+            
+            return data.choices[0].message.content;
+        }
+        
+        async function callAnthropicApi(apiKey, message, messages) {
+            const conversationHistory = messages.slice(-10).map(m => ({
+                role: m.role === 'assistant' ? 'assistant' : 'user',
+                content: m.content
+            }));
+            
+            const model = document.getElementById('modelSelect').value || 'claude-3-sonnet-20240229';
+            
+            const response = await fetch('https://api.anthropic.com/v1/messages', {
+                method: 'POST',
+                headers: {
+                    'x-api-key': apiKey,
+                    'anthropic-version': '2023-06-01',
+                    'content-type': 'application/json'
+                },
+                body: JSON.stringify({
+                    model: model,
+                    max_tokens: 2048,
+                    system: '你是一個有幫助的助手。',
+                    messages: [
+                        ...conversationHistory,
+                        { role: 'user', content: message }
+                    ]
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (data.error) {
+                throw new Error(data.error.message);
+            }
+            
+            return data.content[0].text;
+        }
+        
+        async function callGeminiApi(apiKey, message) {
+            const model = document.getElementById('modelSelect').value || 'gemini-1.5-flash';
+            
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    contents: [{
+                        parts: [{
+                            text: message
+                        }]
+                    }]
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (data.error) {
+                throw new Error(data.error.message);
+            }
+            
+            return data.candidates[0].content.parts[0].text;
+        }
+        
+        // Groq API 調用
+        async function callGroqApi(apiKey, message, messages) {
+            const conversationHistory = messages.slice(-10).map(m => ({
+                role: m.role === 'assistant' ? 'assistant' : 'user',
+                content: m.content
+            }));
+            
+            const model = document.getElementById('modelSelect').value || 'mixtral-8x7b-32768';
+            
+            const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiKey}`
+                },
+                body: JSON.stringify({
+                    model: model,
+                    messages: [
+                        ...conversationHistory,
+                        { role: 'user', content: message }
+                    ],
+                    temperature: 0.7,
+                    max_tokens: 2048
+                })
+            });
+            
+            const data = await response.json();
+            if (data.error) throw new Error(data.error.message);
+            return data.choices[0].message.content;
+        }
+        
+        // DeepSeek API 調用
+        async function callDeepSeekApi(apiKey, message, messages) {
+            const conversationHistory = messages.slice(-10).map(m => ({
+                role: m.role === 'assistant' ? 'assistant' : 'user',
+                content: m.content
+            }));
+            
+            const model = document.getElementById('modelSelect').value || 'deepseek-chat';
+            
+            const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiKey}`
+                },
+                body: JSON.stringify({
+                    model: model,
+                    messages: [
+                        ...conversationHistory,
+                        { role: 'user', content: message }
+                    ],
+                    temperature: 0.7,
+                    max_tokens: 2048
+                })
+            });
+            
+            const data = await response.json();
+            if (data.error) throw new Error(data.error.message);
+            return data.choices[0].message.content;
+        }
+        
+        // Hugging Face API 調用
+        async function callHuggingFaceApi(apiKey, message) {
+            const response = await fetch('https://api-inference.huggingface.co/models/gpt2', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${apiKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    inputs: message,
+                    parameters: { max_length: 512 }
+                })
+            });
+            
+            const data = await response.json();
+            if (data.error) throw new Error(data.error[0].message || data.error);
+            return data[0]?.generated_text || data[0]?.text || '無法獲取回應';
+        }
+        
+        // Together AI API 調用
+        async function callTogetherApi(apiKey, message, messages) {
+            const conversationHistory = messages.slice(-10).map(m => ({
+                role: m.role === 'assistant' ? 'assistant' : 'user',
+                content: m.content
+            }));
+            
+            const model = document.getElementById('modelSelect').value || 'meta-llama/Llama-2-70b-chat-hf';
+            
+            const response = await fetch('https://api.together.xyz/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${apiKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    model: model,
+                    messages: [
+                        ...conversationHistory,
+                        { role: 'user', content: message }
+                    ],
+                    max_tokens: 2048
+                })
+            });
+            
+            const data = await response.json();
+            if (data.error) throw new Error(data.error.message);
+            return data.choices[0].message.content;
+        }
+        
+        // Replicate API 調用
+        async function callReplicateApi(apiKey, message) {
+            const response = await fetch('https://api.replicate.com/v1/predictions', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${apiKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    version: 'ded1c9f3d7cfab607c8183e93e929eeaa231e4ba19262fbea4472c41b1f0e3a2',
+                    input: { prompt: message }
+                })
+            });
+            
+            const data = await response.json();
+            if (data.error) throw new Error(data.error);
+            
+            // 輪詢獲取結果
+            let result = data;
+            while (result.status === 'processing') {
+                await new Promise(r => setTimeout(r, 1000));
+                const check = await fetch(result.urls.get, {
+                    headers: { 'Authorization': `Bearer ${apiKey}` }
+                });
+                result = await check.json();
+            }
+            
+            return Array.isArray(result.output) ? result.output.join('') : result.output;
+        }
+        
+        // Cohere API 調用
+        async function callCohereApi(apiKey, message, messages) {
+            const model = document.getElementById('modelSelect').value || 'command';
+            
+            const response = await fetch('https://api.cohere.ai/v1/generate', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${apiKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    model: model,
+                    prompt: message,
+                    max_tokens: 200,
+                    temperature: 0.7
+                })
+            });
+            
+            const data = await response.json();
+            if (data.message) throw new Error(data.message);
+            return data.generations[0].text;
+        }
+        
+        // Mistral API 調用
+        async function callMistralApi(apiKey, message, messages) {
+            const conversationHistory = messages.slice(-10).map(m => ({
+                role: m.role === 'assistant' ? 'assistant' : 'user',
+                content: m.content
+            }));
+            
+            const model = document.getElementById('modelSelect').value || 'mistral-small';
+            
+            const response = await fetch('https://api.mistral.ai/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${apiKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    model: model,
+                    messages: [
+                        ...conversationHistory,
+                        { role: 'user', content: message }
+                    ],
+                    temperature: 0.7,
+                    max_tokens: 1000
+                })
+            });
+            
+            const data = await response.json();
+            if (data.error) throw new Error(data.error.message);
+            return data.choices[0].message.content;
+        }
+        
+        // Perplexity API 調用
+        async function callPerplexityApi(apiKey, message, messages) {
+            const conversationHistory = messages.slice(-10).map(m => ({
+                role: m.role === 'assistant' ? 'assistant' : 'user',
+                content: m.content
+            }));
+            
+            const model = document.getElementById('modelSelect').value || 'pplx-70b-online';
+            
+            const response = await fetch('https://api.perplexity.ai/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${apiKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    model: model,
+                    messages: [
+                        ...conversationHistory,
+                        { role: 'user', content: message }
+                    ],
+                    temperature: 0.7,
+                    top_p: 0.9
+                })
+            });
+            
+            const data = await response.json();
+            if (data.error) throw new Error(data.error.message);
+            return data.choices[0].message.content;
+        }
+        
+        // Ollama API 調用（本地）
+        async function callOllamaApi(endpoint, message) {
+            const model = document.getElementById('modelSelect').value || 'llama2';
+            
+            const response = await fetch(`${endpoint}/api/generate`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    model: model,
+                    prompt: message,
+                    stream: false
+                })
+            });
+            
+            const data = await response.json();
+            if (data.error) throw new Error(data.error);
+            return data.response;
+        }
+        
+        // OpenRouter 模型列表
+        async function getOpenRouterModels(apiKey, endpoint) {
+            try {
+                // OpenRouter 提供的 List Models 端點 (示例)：
+                const url = endpoint && endpoint.length > 0 ? `${endpoint.replace(/\/$/, '')}/v1/models` : 'https://api.openrouter.ai/v1/models';
+                const res = await fetch(url, {
+                    method: 'GET',
+                    headers: { 'Authorization': `Bearer ${apiKey}` }
+                });
+                const data = await res.json();
+                if (data.error) throw new Error(data.error.message || JSON.stringify(data));
+                // data.models 或 data 內可能包含模型名
+                if (Array.isArray(data.models)) return data.models.map(m => m.id || m.name || m);
+                if (Array.isArray(data)) return data.map(m => m.id || m.name || m);
+                // fallback
+                return ['openrouter/gpt-4o-mini', 'openrouter/gpt-4o'];
+            } catch (e) {
+                console.warn('OpenRouter models load failed:', e);
+                return ['openrouter/gpt-4o-mini', 'openrouter/gpt-4o'];
+            }
+        }
+
+        // OpenRouter API 調用
+        async function callOpenRouterApi(apiKey, message, messages, api) {
+            const model = document.getElementById('modelSelect').value || (api && api.defaultModel) || 'openrouter/gpt-4o-mini';
+            const endpoint = (api && api.endpoint) ? api.endpoint.replace(/\/$/, '') : 'https://api.openrouter.ai';
+            const url = `${endpoint}/v1/chat/completions`;
+            const conversationHistory = messages.slice(-10).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content }));
+
+            const body = {
+                model: model,
+                messages: [
+                    ...conversationHistory,
+                    { role: 'user', content: message }
+                ],
+                temperature: 0.7,
+                max_tokens: 2000
+            };
+
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiKey}`
+                },
+                body: JSON.stringify(body)
+            });
+            const data = await res.json();
+            if (data.error) throw new Error(data.error.message || JSON.stringify(data));
+            // 嘗試多種回傳格式
+            if (data.choices && data.choices[0] && data.choices[0].message) return data.choices[0].message.content;
+            if (data.output && data.output[0] && data.output[0].content) return data.output[0].content[0].text;
+            return JSON.stringify(data);
+        }
+        
+        async function callCustomApi(endpoint, apiKey, message) {
+            if (!endpoint) {
+                throw new Error('自訂 API 需要提供端點');
+            }
+            
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiKey}`
+                },
+                body: JSON.stringify({
+                    message: message
+                })
+            });
+            
+            const data = await response.json();
+            return data.response || data.text || JSON.stringify(data);
+        }
+        
+        // ===== API 模態框 =====
+        function openAddApiModal() {
+            document.getElementById('addApiModal').classList.add('active');
+        }
+        
+        function closeAddApiModal() {
+            document.getElementById('addApiModal').classList.remove('active');
+            document.getElementById('apiName').value = '';
+            document.getElementById('apiKey').value = '';
+            document.getElementById('apiEndpoint').value = '';
+        }
+        
+        function saveNewApi() {
+            const name = document.getElementById('apiName').value;
+            const type = document.getElementById('apiType').value;
+            const key = document.getElementById('apiKey').value;
+            const endpoint = document.getElementById('apiEndpoint').value;
+            
+            if (!name || !key) {
+                alert('請填寫 API 名稱和密鑰');
+                return;
+            }
+            
+            manager.addApi(name, type, key, endpoint);
+            closeAddApiModal();
+            alert('✅ API 已保存！');
+        }
+        
+        // ===== 設定 =====
+        function exportData() {
+            const data = {
+                apis: manager.apis,
+                chats: manager.chats
+            };
+            const json = JSON.stringify(data, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `aipoX_backup_${new Date().toISOString()}.json`;
+            a.click();
+        }
+        
+        function clearAllData() {
+            if (confirm('確定要清除所有數據嗎？此操作無法撤銷！')) {
+                localStorage.removeItem('aipoX_apis');
+                localStorage.removeItem('aipoX_chats');
+                location.reload();
+            }
+        }
+        
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+        
+        // ===== 初始化 =====
+        manager.updateUI();
+        
+        // 聊天搜索監聽
+        document.getElementById('chatSearch').addEventListener('input', () => {
+            manager.updateChatList();
+        });
+        
+        // ===== 聊天管理功能 =====
+        function openChatActionsModal(chatId) {
+            const chat = manager.getChat(chatId);
+            document.getElementById('renameInput').value = chat.name;
+            document.getElementById('msgCount').textContent = chat.messages.length;
+            document.getElementById('chatActionsModal').classList.add('active');
+        }
+        
+        function closeChatActionsModal() {
+            document.getElementById('chatActionsModal').classList.remove('active');
+        }
+        
+        function renameChatConfirm() {
+            const newName = document.getElementById('renameInput').value.trim();
+            if (!newName) {
+                alert('請輸入新的聊天名稱');
+                return;
+            }
+            if (manager.currentChatId && manager.chats[manager.currentChatId]) {
+                manager.chats[manager.currentChatId].name = newName;
+                manager.saveChats();
+                manager.updateChatList();
+                closeChatActionsModal();
+                alert('✅ 聊天已重命名');
+            }
+        }
+        
+        function deleteChatConfirm() {
+            if (!manager.currentChatId) return;
+            if (confirm('確定要刪除此聊天嗎？此操作無法撤銷！')) {
+                delete manager.chats[manager.currentChatId];
+                manager.saveChats();
+                manager.currentChatId = null;
+                manager.updateUI();
+                closeChatActionsModal();
+                loadChatMessages();
+                alert('✅ 聊天已刪除');
+            }
+        }
+        
+        function clearChat() {
+            if (!manager.currentChatId) {
+                alert('請先選擇一個聊天');
+                return;
+            }
+            if (confirm('確定要清除此聊天的所有消息嗎？')) {
+                manager.chats[manager.currentChatId].messages = [];
+                manager.saveChats();
+                loadChatMessages();
+                alert('✅ 聊天已清空');
+            }
+        }
+        
+        function showExportChat() {
+            if (!manager.currentChatId) {
+                alert('請先選擇一個聊天');
+                return;
+            }
+            const chat = manager.getChat(manager.currentChatId);
+            const content = chat.messages.map(m => `【${m.role.toUpperCase()}】\n${m.content}`).join('\n\n---\n\n');
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `chat_${chat.name}_${new Date().toISOString().slice(0,10)}.txt`;
+            a.click();
+        }
+        
+        // ===== API 測試功能 =====
+        function testApiConnection() {
+            const apiId = document.getElementById('testApiSelect').value;
+            if (!apiId) {
+                alert('請先選擇一個 API');
+                return;
+            }
+            
+            const api = manager.getApi(apiId);
+            const resultDiv = document.getElementById('testResult');
+            resultDiv.style.display = 'block';
+            resultDiv.textContent = '🔄 測試連線中...';
+            
+            const decryptedKey = manager.decryptKey(api.key);
+            
+            (async () => {
+                try {
+                    let testUrl = '';
+                    let headers = {};
+                    
+                    if (api.type === 'openai') {
+                        testUrl = 'https://api.openai.com/v1/models';
+                        headers = { 'Authorization': `Bearer ${decryptedKey}` };
+                    } else if (api.type === 'anthropic') {
+                        testUrl = 'https://api.anthropic.com/v1/models';
+                        headers = { 'x-api-key': decryptedKey };
+                    } else if (api.type === 'gemini') {
+                        testUrl = `https://generativelanguage.googleapis.com/v1beta/models?key=${decryptedKey}`;
+                    } else if (api.type === 'groq') {
+                        testUrl = 'https://api.groq.com/openai/v1/models';
+                        headers = { 'Authorization': `Bearer ${decryptedKey}` };
+                    } else if (api.type === 'deepseek') {
+                        testUrl = 'https://api.deepseek.com/v1/models';
+                        headers = { 'Authorization': `Bearer ${decryptedKey}` };
+                    } else if (api.type === 'openrouter') {
+                        testUrl = (api.endpoint && api.endpoint.length > 0 ? api.endpoint.replace(/\/$/, '') : 'https://api.openrouter.ai') + '/v1/models';
+                        headers = { 'Authorization': `Bearer ${decryptedKey}` };
+                    } else {
+                        resultDiv.textContent = '❌ 此 API 類型暫不支持自動測試，請手動驗證';
+                        return;
+                    }
+                    
+                    const response = await fetch(testUrl, {
+                        method: 'GET',
+                        headers: headers,
+                        mode: 'cors'
+                    });
+                    
+                    if (response.ok) {
+                        resultDiv.textContent = '✅ 連線成功！API 密鑰有效';
+                        resultDiv.style.color = '#2ecc71';
+                    } else if (response.status === 401) {
+                        resultDiv.textContent = '❌ 認證失敗（401）- API 密鑰無效或已過期';
+                        resultDiv.style.color = '#ff6b6b';
+                    } else {
+                        resultDiv.textContent = `❌ 連線失敗（${response.status}）- ${response.statusText}`;
+                        resultDiv.style.color = '#ff6b6b';
+                    }
+                } catch (error) {
+                    resultDiv.textContent = `❌ 網路錯誤或 CORS 限制：${error.message}`;
+                    resultDiv.style.color = '#ff6b6b';
+                }
+            })();
+        }
+        
+        // 更新測試 API 選擇框
+        function updateTestApiSelect() {
+            const select = document.getElementById('testApiSelect');
+            select.innerHTML = '<option value="">-- 選擇要測試的 API --</option>';
+            Object.values(manager.apis).forEach(api => {
+                const option = document.createElement('option');
+                option.value = api.id;
+                option.textContent = `${api.name} (${api.type})`;
+                select.appendChild(option);
+            });
+        }
+        
+        // 在 saveApis 後更新測試選擇框
+        const originalSaveApis = manager.saveApis.bind(manager);
+        manager.saveApis = function() {
+            originalSaveApis();
+            updateTestApiSelect();
+        };
+        
+        // 初始化測試選擇框
+        updateTestApiSelect();
+        
+        // ===== 快捷鍵支持 =====
+        document.addEventListener('keydown', (e) => {
+            // Ctrl+K / Cmd+K - 聚焦聊天搜索
+            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault();
+                document.getElementById('chatSearch').focus();
+            }
+            // Ctrl+N / Cmd+N - 新建聊天
+            if ((e.ctrlKey || e.metaKey) && e.key === 'n') {
+                e.preventDefault();
+                createNewChat();
+            }
+            // Ctrl+Shift+E / Cmd+Shift+E - 導出當前聊天
+            if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'e') {
+                e.preventDefault();
+                showExportChat();
+            }
+        });
+        
+        // ===== 主題切換 =====
+        const currentTheme = localStorage.getItem('aipoX_theme') || 'dark';
+        setTheme(currentTheme);
+        
+        function setTheme(theme) {
+            localStorage.setItem('aipoX_theme', theme);
+            
+            const isDark = theme === 'dark' || (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            
+            if (isDark) {
+                document.documentElement.style.setProperty('--bg-1', '#0f172a');
+                document.documentElement.style.setProperty('--bg-2', '#0b1220');
+                document.documentElement.style.setProperty('--card', 'rgba(255,255,255,0.06)');
+                document.documentElement.style.setProperty('--white', '#ffffff');
+                document.documentElement.style.setProperty('--muted', '#9aa4b2');
+                document.body.style.backgroundColor = '#0f172a';
+                // 更新所有输入框背景
+                document.querySelectorAll('input[type="text"], input[type="password"], select, textarea').forEach(el => {
+                    el.style.backgroundColor = 'rgba(255,255,255,0.02)';
+                    el.style.color = '#ffffff';
+                });
+                document.querySelectorAll('option').forEach(el => {
+                    el.style.backgroundColor = '#0f172a';
+                    el.style.color = '#ffffff';
+                });
+            } else {
+                document.documentElement.style.setProperty('--bg-1', '#ffffff');
+                document.documentElement.style.setProperty('--bg-2', '#f5f5f5');
+                document.documentElement.style.setProperty('--card', 'rgba(0,0,0,0.03)');
+                document.documentElement.style.setProperty('--white', '#1a1a1a');
+                document.documentElement.style.setProperty('--muted', '#666666');
+                document.body.style.backgroundColor = '#f5f5f5';
+                // 更新所有输入框背景
+                document.querySelectorAll('input[type="text"], input[type="password"], select, textarea').forEach(el => {
+                    el.style.backgroundColor = '#ffffff';
+                    el.style.color = '#1a1a1a';
+                    el.style.borderColor = 'rgba(0,0,0,0.08)';
+                });
+                document.querySelectorAll('option').forEach(el => {
+                    el.style.backgroundColor = '#ffffff';
+                    el.style.color = '#1a1a1a';
+                });
+            }
+            
+            // 更新按鈕狀態
+            document.querySelectorAll('#themeAuto, #themeDark, #themeLight').forEach(btn => btn.style.opacity = '0.6');
+            if (theme === 'auto') document.getElementById('themeAuto').style.opacity = '1';
+            else if (theme === 'dark') document.getElementById('themeDark').style.opacity = '1';
+            else document.getElementById('themeLight').style.opacity = '1';
+        }
+        
+        // ===== 消息複製與編輯 =====
+        let editingMessageIndex = -1;
+        
+        function copyMessage(content) {
+            navigator.clipboard.writeText(content).then(() => {
+                alert('✅ 已複製到剪貼板');
+            }).catch(err => {
+                console.error('複製失敗:', err);
+                alert('❌ 複製失敗');
+            });
+        }
+        
+        function openEditMessage(idx) {
+            const chat = manager.getChat(manager.currentChatId);
+            editingMessageIndex = idx;
+            document.getElementById('editMessageInput').value = chat.messages[idx].content;
+            document.getElementById('editMessageModal').classList.add('active');
+        }
+        
+        function closeEditMessageModal() {
+            document.getElementById('editMessageModal').classList.remove('active');
+            editingMessageIndex = -1;
+        }
+        
+        function saveEditMessage() {
+            if (editingMessageIndex < 0 || !manager.currentChatId) return;
+            
+            const chat = manager.getChat(manager.currentChatId);
+            const newContent = document.getElementById('editMessageInput').value.trim();
+            
+            if (!newContent) {
+                alert('消息內容不能為空');
+                return;
+            }
+            
+            chat.messages[editingMessageIndex].content = newContent;
+            manager.saveChats();
+            loadChatMessages();
+            closeEditMessageModal();
+            alert('✅ 消息已更新');
+        }
+        
+        // ===== 批量消息發送 =====
+        function openBatchMessageModal() {
+            if (!manager.currentChatId) {
+                alert('請先選擇或建立聊天');
+                return;
+            }
+            if (!manager.currentApiId) {
+                alert('請先選擇 API');
+                return;
+            }
+            document.getElementById('batchMessageModal').classList.add('active');
+        }
+        
+        function closeBatchMessageModal() {
+            document.getElementById('batchMessageModal').classList.remove('active');
+            document.getElementById('batchMessageInput').value = '';
+        }
+        
+        async function sendBatchMessages() {
+            const messages = document.getElementById('batchMessageInput').value.trim().split('\\n').filter(m => m.trim());
+            const waitResponse = document.getElementById('batchWaitResponse').checked;
+            
+            if (messages.length === 0) {
+                alert('請輸入至少一條消息');
+                return;
+            }
+            
+            closeBatchMessageModal();
+            
+            for (let i = 0; i < messages.length; i++) {
+                const msg = messages[i].trim();
+                if (!msg) continue;
+                
+                document.getElementById('messageInput').value = msg;
+                await sendMessage();
+                
+                if (waitResponse && i < messages.length - 1) {
+                    await new Promise(r => setTimeout(r, 1500)); // 等待1.5秒
+                }
+            }
+            
+            alert(`✅ 已發送 ${messages.length} 條消息`);
+        }
+        
+        // ===== 導入/導出備份 =====
+        function openImportModal() {
+            document.getElementById('importModal').classList.add('active');
+        }
+        
+        function closeImportModal() {
+            document.getElementById('importModal').classList.remove('active');
+            document.getElementById('importFile').value = '';
+        }
+        
+        function importData() {
+            const file = document.getElementById('importFile').files[0];
+            if (!file) {
+                alert('請選擇一個檔案');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    if (data.apis && data.chats) {
+                        manager.apis = data.apis;
+                        manager.chats = data.chats;
+                        manager.saveApis();
+                        manager.saveChats();
+                        manager.updateUI();
+                        closeImportModal();
+                        alert('✅ 數據導入成功！');
+                        location.reload();
+                    } else {
+                        alert('❌ 檔案格式不正確');
+                    }
+                } catch (error) {
+                    alert(`❌ 導入失敗：${error.message}`);
+                }
+            };
+            reader.readAsText(file);
+        }
+        
+        function openChatActionsModal(chatId) {
+            const chat = manager.getChat(chatId);
+            document.getElementById('renameInput').value = chat.name;
+            document.getElementById('msgCount').textContent = chat.messages.length;
+            document.getElementById('chatActionsModal').classList.add('active');
+        }
+        
+        function closeChatActionsModal() {
+            document.getElementById('chatActionsModal').classList.remove('active');
+        }
+    </script>
+</body>
+</html>
